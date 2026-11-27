@@ -1,0 +1,17 @@
+# Rede
+
+> Teste gratuito de internet móvel que roda no navegador: mede latência, jitter, perda, download, upload, DNS e operadora e dá um veredito em português. Feito por Peter (@javaijafoi), São Paulo, Brasil.
+
+Rede ajuda a descobrir por que a internet do celular está engasgando. Não grava nada: o histórico fica só no aparelho. Os testes falam com servidores públicos da Cloudflare e do Google.
+
+## Como usar
+- [Rede](https://rede.javaijafoi.dev/): abra no celular e toque em "Testar agora" (foto de 20 s, ~2 MB) ou em "Monitorar engasgos" (filme de 2, 5 ou 10 min, ~0,3 MB em 5 min, anota cada travada com o horário).
+
+## O que mede
+- Latência, jitter e perda em três servidores (Cloudflare, 1.1.1.1, Google).
+- Download e upload (Cloudflare), tempo de DNS (DNS sobre HTTPS), operadora e tipo de conexão quando o navegador informa.
+- Referências: latência abaixo de 80 ms, jitter abaixo de 30 ms e perda abaixo de 2% são ótimos; vídeo HD pede ~5 Mbps; chamada de vídeo pede 1,5 Mbps de download e 1 Mbps de upload.
+
+## Links
+- [Código](https://github.com/javaijafoi/rede): HTML único, JavaScript puro, sem build.
+- [Portfólio do autor](https://javaijafoi.dev): outros projetos.
