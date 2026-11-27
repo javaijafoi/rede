@@ -43,6 +43,10 @@ details b{color:var(--tx)}
 .act i{font-style:normal;width:24px;flex:none;text-align:center}
 .hist{font-size:20px;color:var(--mut);width:100%;border-collapse:collapse}
 .hist td,.hist th{padding:3px 4px;text-align:left;font-weight:400}
+.q{flex:none;min-width:0;width:44px;padding:12px 0;background:var(--warn)}
+.panel{border:3px dashed var(--mut);padding:4px 12px;margin:10px 0 0}
+.panel p{font-size:20px;color:var(--mut);margin:8px 0}
+.panel b{color:var(--tx)}
 b.t{font:10px/1.6 'Press Start 2P',monospace;color:var(--warn)}
 [hidden]{display:none!important}
 </style>
@@ -51,12 +55,7 @@ b.t{font:10px/1.6 'Press Start 2P',monospace;color:var(--warn)}
 <h1>REDE.P8</h1>
 <p class="sub">Diagnóstico da sua internet móvel. Mede o que está acontecendo com o seu sinal. O teste rápido usa ~2 MB.</p>
 
-<details open>
-  <summary>Qual botão usar?</summary>
-  <p><b>Testar agora</b> é uma <b>foto</b>: leva uns 20 segundos, gasta ~2 MB e mostra como a rede está <i>neste instante</i> (velocidade, estabilidade, operadora e DNS). Use quando está lento <b>agora</b>.</p>
-  <p><b>Monitorar engasgos</b> é um <b>filme</b>: um mini-teste por segundo durante 2, 5 ou 10 minutos (gasta só ~0,3 MB em 5 min). Serve para o engasgo que vem e vai: você usa o celular normal e o app anota cada travada com o horário. Use quando o teste rápido deu bom, mas a internet continua engasgando.</p>
-  <p><b>Quanto tempo?</b> 2 min = olhada rápida. <b>5 min = o ideal</b>. 10 min = para travadas raras. Quanto mais tempo, maior a chance de pegar o problema em flagra.</p>
-</details>
+
 
 <div class="card">
   <div class="row">
@@ -67,7 +66,13 @@ b.t{font:10px/1.6 'Press Start 2P',monospace;color:var(--warn)}
       <option value="2">2 min</option><option value="5" selected>5 min</option><option value="10">10 min</option>
     </select>
     <button class="sec" id="bMon">Monitorar engasgos</button>
+    <button class="q" id="bHelp" aria-label="Ajuda: qual botão usar?" aria-expanded="false">?</button>
   </div>
+  <div class="panel" id="ajuda" hidden>
+  <p><b>Testar agora</b> é uma <b>foto</b>: leva uns 20 segundos, gasta ~2 MB e mostra como a rede está <i>neste instante</i> (velocidade, estabilidade, operadora e DNS). Use quando está lento <b>agora</b>.</p>
+  <p><b>Monitorar engasgos</b> é um <b>filme</b>: um mini-teste por segundo durante 2, 5 ou 10 minutos (gasta só ~0,3 MB em 5 min). Serve para o engasgo que vem e vai: você usa o celular normal e o app anota cada travada com o horário. Use quando o teste rápido deu bom, mas a internet continua engasgando.</p>
+  <p><b>Quanto tempo?</b> 2 min = olhada rápida. <b>5 min = o ideal</b>. 10 min = para travadas raras. Quanto mais tempo, maior a chance de pegar o problema em flagra.</p>
+</div>
   <div class="status" id="status">Dica: desligue o Wi-Fi se quiser testar só o 4G/5G.</div>
 </div>
 
@@ -84,18 +89,7 @@ b.t{font:10px/1.6 'Press Start 2P',monospace;color:var(--warn)}
 
 <div id="res" hidden>
   <div class="card verdict" id="verdict"></div>
-  <div class="card">
-    <div class="grid" id="metrics"></div>
-    <div class="small" id="hosts" style="margin-top:8px"></div>
-    <div class="small" id="conn" style="margin-top:4px"></div>
-  </div>
-  <div class="card" id="actCard"></div>
-  <div class="card" id="tipsCard"></div>
-  <div class="card" id="histCard" hidden></div>
-  <button class="sec" id="bCopy" style="width:100%">Copiar resultado (para mandar à operadora)</button>
-</div>
-<details>
-  <summary>O que significam os números?</summary>
+  <div class="panel" id="gloss" hidden>
   <p><b>Latência (ms):</b> quanto tempo uma resposta demora a voltar. Abaixo de 80 ms é ótimo; acima de 150 ms você sente lentidão.</p>
   <p><b>Jitter (ms):</b> o quanto a latência pula de uma medição para outra. Jitter alto é o "engasgo": a internet até tem velocidade, mas trava em rajadas. Chamadas e jogos sofrem muito.</p>
   <p><b>Perda (%):</b> pedidos que se perderam no caminho. Qualquer coisa acima de 2% já atrapalha.</p>
@@ -103,7 +97,19 @@ b.t{font:10px/1.6 'Press Start 2P',monospace;color:var(--warn)}
   <p><b>Download / Upload (Mbps):</b> quanto dado chega / sai por segundo. Para vídeo em HD você precisa de uns 5 Mbps; para chamada de vídeo, 1,5 Mbps de download e 1 Mbps de upload.</p>
   <p><b>Conexão nova:</b> tempo extra para abrir o primeiro contato com um site (inclui o DNS, que é a "agenda de endereços" da internet). Se demora segundos, tudo parece abrir devagar.</p>
   <p><b>Operadora:</b> mostrada pelo próprio servidor; ajuda a ter certeza de qual rede você está usando de fato (Wi-Fi ou chip).</p>
-</details>
+</div>
+  <div class="card">
+    <div class="grid" id="metrics"></div>
+    <div class="small" id="hosts" style="margin-top:8px"></div>
+    <div class="small" id="conn" style="margin-top:4px"></div>
+    <button class="q" id="bGloss" aria-label="O que significam os números?" aria-expanded="false" style="margin-top:8px">?</button> <span class="small">o que significam os números</span>
+  </div>
+  <div class="card" id="actCard"></div>
+  <div class="card" id="tipsCard"></div>
+  <div class="card" id="histCard" hidden></div>
+  <button class="sec" id="bCopy" style="width:100%">Copiar resultado (para mandar à operadora)</button>
+</div>
+
 <p class="small">Tudo roda no seu navegador. Os testes falam com servidores da Cloudflare e do Google; nada é gravado.</p>
 
 <script>
@@ -285,6 +291,7 @@ function mostrar(d,ext){
   $('hosts').textContent=ht;
   $('conn').textContent=conexao();
   const dicas=a.P.length?GERAL:GERAL.slice(0,2);
+  $('tipsCard').hidden=!a.P.length;
   $('tipsCard').innerHTML='<b class="t">O QUE FAZER</b><ul>'+dicas.map(t=>'<li>'+t+'</li>').join('')+'</ul>';
   atividades(d,a);
   if(d.down!==undefined)historico(d,a);else $('histCard').hidden=true;
@@ -376,6 +383,9 @@ function desenhar(){
   pts.forEach((v,i)=>{if(v==null){x.fillStyle='#ff004d';x.fillRect(i*sx-2,0,4,H)}});
   x.fillStyle='#c2c3c7';x.font='14px VT323, monospace';x.fillText('800 ms',4,y8-3);
 }
+function alterna(btn,el){const h=el.hidden=!el.hidden;btn.setAttribute('aria-expanded',String(!h))}
+$('bHelp').onclick=()=>alterna($('bHelp'),$('ajuda'));
+$('bGloss').onclick=()=>alterna($('bGloss'),$('gloss'));
 $('bTest').onclick=teste;
 $('bMon').onclick=monitorar;
 $('bStop').onclick=()=>{if(mon)mon.stop=true};
