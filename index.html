@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1420">
+<title>Rede — diagnóstico de internet móvel</title>
+<meta name="description" content="Teste rápido de latência, jitter, perda, download e upload da sua internet móvel, com veredito em português. Gasta pouco dado.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f1420'/%3E%3Cpath d='M6 22l5-8 5 5 4-10 6 9' fill='none' stroke='%2338d39f' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#0f1420;--card:#171e2e;--line:#26304a;--tx:#e8ecf5;--mut:#8b96b0;--ok:#38d39f;--warn:#f5b742;--bad:#ff5d6c;--acc:#5b8cff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:max(16px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));max-width:560px;margin-inline:auto}
+h1{font-size:20px;margin:4px 0 2px}
+.sub{color:var(--mut);font-size:14px;margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;font-weight:600;border:0;border-radius:12px;padding:14px 16px;background:var(--acc);color:#fff;flex:1;min-width:140px}
+button.sec{background:#27324e}
+button:disabled{opacity:.5}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.m{background:#121827;border:1px solid var(--line);border-radius:10px;padding:10px}
+.m b{display:block;font-size:22px}
+.m span{color:var(--mut);font-size:12px}
+.good{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.verdict{border-left:5px solid var(--mut)}
+.verdict.s0{border-color:var(--ok)}.verdict.s1{border-color:var(--warn)}.verdict.s2{border-color:var(--bad)}
+.verdict h2{margin:0 0 6px;font-size:18px}
+ul{margin:6px 0 0;padding-left:20px}li{margin:4px 0}
+.status{color:var(--mut);font-size:14px;min-height:20px;margin:8px 0}
+canvas{width:100%;height:120px;display:block;background:#121827;border-radius:10px}
+.small{font-size:12px;color:var(--mut)}
+select{font:inherit;background:#27324e;color:var(--tx);border:0;border-radius:12px;padding:14px 10px}
+.ev{font-size:13px;color:var(--mut)}
+details{margin:0 0 12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+summary{font-weight:600;cursor:pointer}
+details p,details li{font-size:14px;color:var(--mut)}
+details b{color:var(--tx)}
+.act{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin:6px 0}
+.act i{font-style:normal;width:20px;flex:none;text-align:center}
+.hist{font-size:13px;color:var(--mut);width:100%;border-collapse:collapse}
+.hist td,.hist th{padding:3px 4px;text-align:left;font-weight:400}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<h1>Rede</h1>
+<p class="sub">Diagnóstico da sua internet móvel. Mede o que está acontecendo com o seu sinal. O teste rápido usa ~2 MB.</p>
+
+<details open>
+  <summary>Qual botão usar?</summary>
+  <p><b>Testar agora</b> é uma <b>foto</b>: leva uns 20 segundos, gasta ~2 MB e mostra como a rede está <i>neste instante</i> (velocidade, estabilidade, operadora e DNS). Use quando está lento <b>agora</b>.</p>
+  <p><b>Monitorar engasgos</b> é um <b>filme</b>: um mini-teste por segundo durante 2, 5 ou 10 minutos (gasta só ~0,3 MB em 5 min). Serve para o engasgo que vem e vai: você usa o celular normal e o app anota cada travada com o horário. Use quando o teste rápido deu bom, mas a internet continua engasgando.</p>
+  <p><b>Quanto tempo?</b> 2 min = olhada rápida. <b>5 min = o ideal</b>. 10 min = para travadas raras. Quanto mais tempo, maior a chance de pegar o problema em flagra.</p>
+</details>
+
+<div class="card">
+  <div class="row">
+    <button id="bTest">Testar agora</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <select id="selMin" aria-label="Duração do monitor">
+      <option value="2">2 min</option><option value="5" selected>5 min</option><option value="10">10 min</option>
+    </select>
+    <button class="sec" id="bMon">Monitorar engasgos</button>
+  </div>
+  <div class="status" id="status">Dica: desligue o Wi-Fi se quiser testar só o 4G/5G.</div>
+</div>
+
+<div id="mon" class="card" hidden>
+  <div class="small" id="monInfo"></div>
+  <canvas id="cv" width="520" height="120"></canvas>
+  <div class="grid" style="margin-top:8px">
+    <div class="m"><b id="mMed">–</b><span>latência mediana</span></div>
+    <div class="m"><b id="mStall">0</b><span>engasgos (&gt;800 ms ou falha)</span></div>
+  </div>
+  <div class="ev" id="evs"></div>
+  <button class="sec" id="bStop" style="margin-top:8px;width:100%">Parar e ver veredito</button>
+</div>
+
+<div id="res" hidden>
+  <div class="card verdict" id="verdict"></div>
+  <div class="card">
+    <div class="grid" id="metrics"></div>
+    <div class="small" id="hosts" style="margin-top:8px"></div>
+    <div class="small" id="conn" style="margin-top:4px"></div>
+  </div>
+  <div class="card" id="actCard"></div>
+  <div class="card" id="tipsCard"></div>
+  <div class="card" id="histCard" hidden></div>
+  <button class="sec" id="bCopy" style="width:100%">Copiar resultado (para mandar à operadora)</button>
+</div>
+<details>
+  <summary>O que significam os números?</summary>
+  <p><b>Latência (ms):</b> quanto tempo uma resposta demora a voltar. Abaixo de 80 ms é ótimo; acima de 150 ms você sente lentidão.</p>
+  <p><b>Jitter (ms):</b> o quanto a latência pula de uma medição para outra. Jitter alto é o "engasgo": a internet até tem velocidade, mas trava em rajadas. Chamadas e jogos sofrem muito.</p>
+  <p><b>Perda (%):</b> pedidos que se perderam no caminho. Qualquer coisa acima de 2% já atrapalha.</p>
+  <p><b>Pico (p95):</b> quase o pior caso: em 95% das medições a resposta foi mais rápida que esse valor.</p>
+  <p><b>Download / Upload (Mbps):</b> quanto dado chega / sai por segundo. Para vídeo em HD você precisa de uns 5 Mbps; para chamada de vídeo, 1,5 Mbps de download e 1 Mbps de upload.</p>
+  <p><b>Conexão nova:</b> tempo extra para abrir o primeiro contato com um site (inclui o DNS, que é a "agenda de endereços" da internet). Se demora segundos, tudo parece abrir devagar.</p>
+  <p><b>Operadora:</b> mostrada pelo próprio servidor; ajuda a ter certeza de qual rede você está usando de fato (Wi-Fi ou chip).</p>
+</details>
+<p class="small">Tudo roda no seu navegador. Os testes falam com servidores da Cloudflare e do Google; nada é gravado.</p>
+
+<script>
+const $=id=>document.getElementById(id);
+const HOSTS=[
+  {nome:'Cloudflare',url:'https://speed.cloudflare.com/__down?bytes=0'},
+  {nome:'1.1.1.1',url:'https://1.1.1.1/cdn-cgi/trace'},
+  {nome:'Google',url:'https://www.google.com/generate_204'}
+];
+const rnd=()=>Math.random().toString(36).slice(2);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const med=a=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+const pct=(a,p)=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(p*s.length))]};
+const jit=a=>{if(a.length<2)return 0;let t=0;for(let i=1;i<a.length;i++)t+=Math.abs(a[i]-a[i-1]);return t/(a.length-1)};
+const r0=x=>x==null?'–':Math.round(x);
+
+async function ping(h,timeout=3000){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),timeout);
+  const u=h.url+(h.url.includes('?')?'&':'?')+'r='+rnd();
+  const s=performance.now();
+  try{await fetch(u,{mode:'no-cors',cache:'no-store',credentials:'omit',signal:c.signal});return performance.now()-s}
+  catch(e){return null}finally{clearTimeout(t)}
+}
+
+async function download(){
+  const c=new AbortController(),t0=performance.now();
+  const kill=setTimeout(()=>c.abort(),8000);
+  try{
+    const r=await fetch('https://speed.cloudflare.com/__down?bytes=2500000&r='+rnd(),{cache:'no-store',signal:c.signal});
+    const rd=r.body.getReader();let got=0,first=null,firstLen=0,end=t0;
+    while(true){
+      const {done,value}=await rd.read();if(done)break;
+      end=performance.now();
+      if(first===null){first=end;firstLen=value.length}
+      got+=value.length;
+      if(end-t0>6000){rd.cancel();break}
+    }
+    clearTimeout(kill);
+    const bytes=got-firstLen,ms=end-first;
+    if(first===null||ms<50||bytes<=0)return got>0?got*8/(end-t0)/1000:null;
+    return bytes*8/ms/1000;
+  }catch(e){clearTimeout(kill);return null}
+}
+async function upload(rtt){
+  const c=new AbortController(),kill=setTimeout(()=>c.abort(),9000);
+  const body=new Blob([new Uint8Array(500000)]);
+  const s=performance.now();
+  try{
+    await fetch('https://speed.cloudflare.com/__up',{method:'POST',body,signal:c.signal,cache:'no-store'});
+    clearTimeout(kill);
+    const ms=Math.max(50,performance.now()-s-(rtt||0));
+    return 500000*8/ms/1000;
+  }catch(e){clearTimeout(kill);return performance.now()-s>=8500?0.45:null}
+}
+
+async function meta(){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),4000);
+  try{const r=await fetch('https://speed.cloudflare.com/meta',{cache:'no-store',signal:c.signal});const j=await r.json();
+    return {op:j.asOrganization||null,cidade:[j.city,j.region].filter(Boolean).join(' - ')||null,pais:j.country||null}}
+  catch(e){return null}finally{clearTimeout(t)}
+}
+async function dnsTest(){
+  const R=[
+   ['Cloudflare',n=>'https://cloudflare-dns.com/dns-query?name='+n+'&type=A'],
+   ['Google',n=>'https://dns.google/resolve?name='+n+'&type=A']];
+  const out=[];
+  for(const [nome,mk] of R){
+    const v=[];
+    for(let i=0;i<3;i++){
+      const c=new AbortController(),t=setTimeout(()=>c.abort(),4000),s=performance.now();
+      try{await fetch(mk(rnd()+'.example.com'),{headers:{accept:'application/dns-json'},cache:'no-store',signal:c.signal});v.push(performance.now()-s)}catch(e){}finally{clearTimeout(t)}
+    }
+    out.push([nome,med(v),v.length]);
+  }
+  return out;
+}
+
+function conexao(){
+  const n=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
+  if(!n)return 'Tipo de conexão: o navegador não informa (comum no iPhone/Safari).';
+  const p=[];
+  if(n.type)p.push('tipo '+n.type);
+  if(n.effectiveType)p.push('classe '+n.effectiveType);
+  if(n.downlink!=null)p.push('estimativa '+n.downlink+' Mbps');
+  if(n.rtt!=null)p.push('RTT '+n.rtt+' ms');
+  if(n.saveData)p.push('economia de dados LIGADA');
+  return 'Conexão (navegador): '+(p.join(' · ')||'sem detalhes');
+}
+
+/* ---------- veredito ---------- */
+function analisar(d){
+  const P=[]; // {s,t,d}
+  const tot=d.total,fail=d.fail,loss=tot?fail/tot*100:0;
+  const m=med(d.lat),p95=pct(d.lat,.95),j=d.jit!=null?d.jit:jit(d.lat);
+  if(!d.lat.length){
+    P.push({s:2,t:'Sem resposta dos servidores',d:'Nenhum teste voltou. Você está sem internet, atrás de um bloqueio, ou o sinal caiu durante o teste.'});
+  }else{
+    if(loss>=10)P.push({s:2,t:'Perda alta ('+loss.toFixed(0)+'% das requisições falharam)',d:'Pedidos que nem chegam ou voltam: típico de sinal fraco, ou antena congestionada. É isso que causa o "engasgo".'});
+    else if(loss>=3)P.push({s:1,t:'Perda ocasional ('+loss.toFixed(0)+'%)',d:'Algumas requisições se perdem. Sinal oscilando ou rede um pouco congestionada.'});
+    if(j>40||p95>Math.max(500,m*4))P.push({s:(j>80||p95>1500)?2:1,t:'Latência instável (mediana '+r0(m)+' ms, picos até '+r0(p95)+' ms)',d:'A velocidade pode até ser boa, mas o tempo de resposta pula. Provável sinal oscilando ou rede congestionada. Vídeo, chamadas e jogos engasgam assim.'});
+    if(m>300)P.push({s:2,t:'Latência muito alta ('+r0(m)+' ms)',d:'Tudo demora a responder. Sinal fraco, rede sobrecarregada ou VPN/proxy no meio.'});
+    else if(m>120)P.push({s:1,t:'Latência alta ('+r0(m)+' ms)',d:'Acima do normal para 4G/5G (costuma ficar abaixo de 80 ms).'});
+    if(d.hostRuim)P.push({s:1,t:d.hostRuim+' está bem pior que os outros',d:'O problema parece ser desse servidor/caminho, não da sua conexão toda.'});
+  }
+  if(d.down!=null){
+    if(d.down<1.5)P.push({s:2,t:'Download muito baixo ('+d.down.toFixed(1)+' Mbps)',d:'Mal dá para vídeo ou sites pesados. Pode ser sinal fraco, franquia/velocidade reduzida pela operadora ou rede lotada.'});
+    else if(d.down<5)P.push({s:1,t:'Download baixo ('+d.down.toFixed(1)+' Mbps)',d:'Dá para o básico, mas vídeo em alta qualidade e downloads vão sofrer.'});
+  }else if(d.lat.length)P.push({s:1,t:'Teste de download falhou',d:'A conexão caiu ou estourou o tempo no meio do download.'});
+  if(d.up!=null){
+    if(d.up<=.45)P.push({s:2,t:'Upload muito baixo (menos de 0,5 Mbps)',d:'O envio de 500 KB nem terminou em 9 segundos. Fotos, chamadas de v\u00eddeo e mensagens com m\u00eddia v\u00e3o travar.'});
+    else if(d.up<.5)P.push({s:2,t:'Upload muito baixo ('+d.up.toFixed(2)+' Mbps)',d:'Envio de fotos, chamadas de vídeo e mensagens com mídia vão travar.'});
+    else if(d.up<1.5)P.push({s:1,t:'Upload baixo ('+d.up.toFixed(1)+' Mbps)',d:'Chamadas de vídeo e envio de mídia podem engasgar.'});
+  }
+  if(d.setup!=null&&d.setup>2000)P.push({s:1,t:'Abrir conexão nova demora '+(d.setup/1000).toFixed(1)+' s',d:'DNS lento ou o rádio "acordando" do repouso. No Android, tente DNS privado = one.one.one.one.'});
+  if(d.dns&&d.dns.some(x=>x[2]===0))P.push({s:1,t:'DNS n\u00e3o respondeu em algum servidor',d:'A \"agenda de endere\u00e7os\" da internet falhou. Tente DNS privado: Android > Rede > DNS privado > one.one.one.one.'});
+  else if(d.dns&&d.dns.length){const mx=Math.max(...d.dns.map(x=>x[1]||0));if(mx>700)P.push({s:1,t:'DNS lento ('+r0(mx)+' ms)',d:'Resolver endere\u00e7os demora, e os sites parecem abrir devagar mesmo com velocidade boa. Teste DNS privado: one.one.one.one.'})}
+  if(d.stalls>0&&d.mon)P.push({s:d.stalls>=5?2:1,t:d.stalls+' engasgo(s) em '+d.mon+' min',d:'Maior travada: '+r0(d.maxStall)+' ms. Confira os horários abaixo para ver se coincidem com o que você sentiu.'});
+  const sev=P.reduce((a,p)=>Math.max(a,p.s),0);
+  return {P,sev,m,p95,j,loss};
+}
+const TIT=['Conexão saudável agora','Conexão com problemas leves','Conexão ruim: dá para entender o engasgo'];
+const GERAL=[
+ 'Ligue o modo avião por 10 segundos e desligue: o celular escolhe uma antena melhor.',
+ 'Troque a rede (Ajustes > Rede móvel): se está em 5G, force 4G; se está em 4G, tente 5G.',
+ 'Mude de lugar: perto de janela ou varanda, longe de paredes grossas, subsolo e elevador.',
+ 'Desligue VPN, modo economia de dados e (no Android) "Wi-Fi inteligente" ou, no iPhone, "Assistência de Wi-Fi" se estiver alternando de rede.',
+ 'Se estiver no Wi-Fi, desligue-o para testar só o 4G/5G: Wi-Fi ruim engasga igual.',
+ 'Se o problema repete sempre no mesmo lugar/horário, mande o resultado para a operadora e peça abertura de protocolo.'
+];
+let ultimo='';
+function atividades(d,a){
+  const el=$('actCard');
+  if(d.down===undefined){el.innerHTML='<b>O que esperar no dia a dia</b><div class="small" style="font-size:14px;margin-top:6px">O monitor mede estabilidade. Para saber o que d\u00e1 para fazer com a velocidade, fa\u00e7a tamb\u00e9m o "Testar agora".</div>';return}
+  const dn=d.down||0,up=d.up==null?0:d.up,m=a.m||999,j=a.j,l=a.loss;
+  const q=dn<1?['bad','n\u00e3o carrega direito']:dn<2.5?['bad','s\u00f3 144p a 240p']:dn<5?['warn','at\u00e9 480p']:dn<10?['good','at\u00e9 720p (HD)']:['good','1080p ou mais'];
+  const A=[
+   ['Mensagens (WhatsApp, Telegram)',m<600&&l<10&&dn>=0.2?['good','ok']:['bad','vai falhar ou demorar']],
+   ['Navegar em sites e redes sociais',dn>=3?['good','ok']:dn>=1?['warn','lento']:['bad','muito lento']],
+   ['V\u00eddeo (YouTube, Netflix)',q],
+   ['Chamada de v\u00eddeo',dn>=1.5&&up>=1&&j<40&&l<3?['good','ok']:dn>=1&&up>=.5&&l<8?['warn','pode picotar']:['bad','vai travar']],
+   ['Jogos online',m<80&&j<30&&l<2?['good','ok']:m<150&&j<60&&l<5?['warn','com lag']:['bad','injog\u00e1vel']]
+  ];
+  const ic={good:'\u2705',warn:'\u26a0\ufe0f',bad:'\u274c'};
+  el.innerHTML='<b>O que d\u00e1 para fazer agora</b>'+A.map(x=>'<div class="act"><i>'+ic[x[1][0]]+'</i><div>'+x[0]+': <span class="'+x[1][0]+'">'+x[1][1]+'</span></div></div>').join('');
+}
+function historico(d,a){
+  let h=[];
+  try{h=JSON.parse(localStorage.getItem('rede.h')||'[]')}catch(e){}
+  h.push({t:Date.now(),m:a.m,j:a.j,d:d.down,u:d.up,s:a.sev});
+  h=h.slice(-8);
+  try{localStorage.setItem('rede.h',JSON.stringify(h))}catch(e){}
+  const el=$('histCard');
+  if(h.length<2){el.hidden=true;return}
+  el.hidden=false;
+  const cor=['good','warn','bad'];
+  el.innerHTML='<b>Seus \u00faltimos testes</b><div class="small" style="margin-bottom:4px">Guardados s\u00f3 neste aparelho. Ajuda a ver se a internet melhorou ou piorou ao longo do dia.</div><table class="hist"><tr><th>Hora</th><th>Lat.</th><th>Jitter</th><th>Down</th><th>Up</th></tr>'+
+   h.slice().reverse().map(x=>'<tr class="'+cor[x.s]+'"><td>'+new Date(x.t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'</td><td>'+r0(x.m)+'</td><td>'+r0(x.j)+'</td><td>'+(x.d==null?'\u2013':x.d.toFixed(1))+'</td><td>'+(x.u==null?'\u2013':x.u<=.45?'<0,5':x.u.toFixed(1))+'</td></tr>').join('')+'</table>';
+}
+function mostrar(d,ext){
+  const a=analisar(d);
+  const sev=a.sev;
+  const ok=!a.P.length;
+  $('verdict').className='card verdict s'+sev;
+  $('verdict').innerHTML='<h2>'+TIT[sev]+'</h2>'+(ok?'<div>Latência, perda e velocidade dentro do esperado. Se o engasgo é intermitente, use "Monitorar engasgos" por alguns minutos para pegá-lo em flagra.</div>':'<ul>'+a.P.map(p=>'<li><b class="'+(p.s==2?'bad':'warn')+'">'+p.t+'</b><br><span class="small" style="font-size:14px">'+p.d+'</span></li>').join('')+'</ul>');
+  const c=(v,w,b)=>v==null?'':v>=b?'bad':v>=w?'warn':'good';
+  const M=[
+   ['Latência mediana',r0(a.m)+' ms',c(a.m,120,300)],
+   ['Jitter',r0(a.j)+' ms',c(a.j,40,80)],
+   ['Perda',a.loss.toFixed(0)+'%',c(a.loss,3,10)],
+   ['Pico (p95)',r0(a.p95)+' ms',c(a.p95,500,1500)]
+  ];
+  if(d.down!==undefined){M.push(['Download',d.down==null?'falhou':d.down.toFixed(1)+' Mbps',d.down==null?'bad':d.down<1.5?'bad':d.down<5?'warn':'good']);
+    M.push(['Upload',d.up==null?'falhou':d.up<=.45?'< 0,5 Mbps':d.up.toFixed(1)+' Mbps',d.up==null?'bad':d.up<.5?'bad':d.up<1.5?'warn':'good'])}
+  $('metrics').innerHTML=M.map(x=>'<div class="m"><b class="'+x[2]+'">'+x[1]+'</b><span>'+x[0]+'</span></div>').join('');
+  let ht=d.hostsTxt||'';
+  if(d.dns)ht+=(ht?'\n':'')+'DNS (consulta de endere\u00e7o): '+d.dns.map(x=>x[0]+' '+(x[2]?r0(x[1])+' ms':'falhou')).join(' \u00b7 ');
+  if(d.meta)ht+=(ht?'\n':'')+'Rede: '+(d.meta.op||'?')+(d.meta.cidade?' \u00b7 '+d.meta.cidade:'');
+  $('hosts').style.whiteSpace='pre-line';
+  $('hosts').textContent=ht;
+  $('conn').textContent=conexao();
+  const dicas=a.P.length?GERAL:GERAL.slice(0,2);
+  $('tipsCard').innerHTML='<b>O que fazer</b><ul>'+dicas.map(t=>'<li>'+t+'</li>').join('')+'</ul>';
+  atividades(d,a);
+  if(d.down!==undefined)historico(d,a);else $('histCard').hidden=true;
+  $('res').hidden=false;
+  ultimo='Diagnóstico de rede ('+new Date().toLocaleString('pt-BR')+')\n'+TIT[sev]+'\n'+
+    M.map(x=>x[0]+': '+x[1]).join('\n')+'\n'+ht+'\n'+conexao()+'\n'+a.P.map(p=>'- '+p.t).join('\n')+(ext?'\n'+ext:'');
+  $('res').scrollIntoView({behavior:'smooth'});
+}
+
+/* ---------- teste rápido ---------- */
+let busy=false;
+async function teste(){
+  if(busy)return;busy=true;$('bTest').disabled=$('bMon').disabled=true;$('res').hidden=true;
+  try{
+    const lat=[],por=HOSTS.map(()=>[]),cold=[];let fail=0,total=0;
+    $('status').textContent='Medindo latência e perda…';
+    // primeira rodada = conexão fria (DNS+TLS)
+    const f=await Promise.all(HOSTS.map(h=>ping(h,5000)));
+    f.forEach((v,i)=>{if(v!=null)cold.push([i,v])});
+    const R=14;
+    for(let r=0;r<R;r++){
+      const res=await Promise.all(HOSTS.map(h=>ping(h)));
+      res.forEach((v,i)=>{total++;if(v==null)fail++;else{lat.push(v);por[i].push(v)}});
+      $('status').textContent='Latência… '+(r+1)+'/'+R;
+      await sleep(250);
+    }
+    const mh=por.map(a=>med(a)),mm=med(lat);
+    let hostRuim=null;
+    mh.forEach((v,i)=>{if(v!=null&&mm!=null&&v>mm*2.5&&v>150)hostRuim=HOSTS[i].nome});
+    const setups=cold.map(([i,v])=>v-(mh[i]||0));
+    const setup=setups.length?Math.max(...setups):null;
+    const hostsTxt=HOSTS.map((h,i)=>h.nome+': '+r0(mh[i])+' ms'+(por[i].length<R?' ('+(R-por[i].length)+' falhas)':'')).join(' · ')+(setup!=null?' · conexão nova: '+r0(setup)+' ms extra':'');
+    $('status').textContent='Medindo download…';
+    const down=await download();
+    $('status').textContent='Medindo upload…';
+    const up=await upload(mm);
+    $('status').textContent='Medindo DNS e operadora\u2026';
+    const [dns,mt]=await Promise.all([dnsTest(),meta()]);
+    $('status').textContent='Pronto.';
+    const jj=por.filter(a=>a.length>2).map(jit);mostrar({lat,total,fail,down,up,setup,hostRuim,hostsTxt,dns,meta:mt,jit:jj.length?Math.min(...jj.map((v,i)=>v)):null});
+  }catch(e){$('status').textContent='Erro no teste: '+e.message}
+  busy=false;$('bTest').disabled=$('bMon').disabled=false;
+}
+
+/* ---------- monitor ---------- */
+let mon=null,wl=null;
+async function monitorar(){
+  if(busy)return;busy=true;$('bTest').disabled=$('bMon').disabled=true;$('res').hidden=true;
+  const min=+$('selMin').value,dur=min*60000,start=Date.now();
+  mon={pts:[],stop:false,stalls:0,max:0,ev:[]};
+  $('mon').hidden=false;$('evs').innerHTML='';$('mStall').textContent='0';
+  try{wl=await navigator.wakeLock?.request('screen')}catch(e){}
+  $('status').textContent='Monitorando. Mantenha a tela ligada e use o celular normalmente.';
+  let last=0;
+  while(!mon.stop&&Date.now()-start<dur){
+    const t0=Date.now();
+    const v=await ping(HOSTS[0],4000);
+    mon.pts.push(v);
+    if(v==null||v>800){
+      mon.stalls++;mon.max=Math.max(mon.max,v==null?4000:v);
+      mon.ev.push(new Date().toLocaleTimeString('pt-BR')+' — '+(v==null?'sem resposta (>4 s)':Math.round(v)+' ms'));
+      $('evs').innerHTML=mon.ev.slice(-8).reverse().join('<br>');
+    }
+    const ok=mon.pts.filter(x=>x!=null);
+    $('mMed').textContent=ok.length?r0(med(ok))+' ms':'–';
+    $('mStall').textContent=mon.stalls;
+    const resta=Math.max(0,Math.round((dur-(Date.now()-start))/1000));
+    $('monInfo').textContent='Restam '+Math.floor(resta/60)+':'+String(resta%60).padStart(2,'0')+' · '+mon.pts.length+' medições';
+    desenhar();
+    const w=1000-(Date.now()-t0);if(w>0)await sleep(w);
+  }
+  try{wl?.release()}catch(e){}
+  const pts=mon.pts,lat=pts.filter(x=>x!=null),fail=pts.length-lat.length;
+  const mins=Math.max(1,Math.round((Date.now()-start)/60000));
+  $('mon').hidden=true;$('status').textContent='Monitor encerrado.';
+  mostrar({lat,total:pts.length,fail,meta:null,down:undefined,up:undefined,stalls:mon.stalls,maxStall:mon.max,mon:mins},mon.ev.length?'Engasgos:\n'+mon.ev.join('\n'):'');
+  busy=false;$('bTest').disabled=$('bMon').disabled=false;
+}
+function desenhar(){
+  const cv=$('cv'),x=cv.getContext('2d'),W=cv.width,H=cv.height;
+  x.clearRect(0,0,W,H);
+  const pts=mon.pts.slice(-120),mx=Math.max(300,...pts.map(v=>v==null?0:v));
+  const sx=W/119;
+  x.strokeStyle='#26304a';x.beginPath();const y8=H-800/Math.max(mx,900)*H;x.moveTo(0,y8);x.lineTo(W,y8);x.stroke();
+  const sc=Math.max(mx,900);
+  x.strokeStyle='#5b8cff';x.lineWidth=2;x.beginPath();let on=false;
+  pts.forEach((v,i)=>{if(v==null){on=false;return}const px=i*sx,py=H-Math.min(v,sc)/sc*H;if(!on){x.moveTo(px,py);on=true}else x.lineTo(px,py)});
+  x.stroke();
+  pts.forEach((v,i)=>{if(v==null){x.fillStyle='#ff5d6c';x.fillRect(i*sx-2,0,4,H)}});
+  x.fillStyle='#8b96b0';x.font='11px system-ui';x.fillText('800 ms',4,y8-3);
+}
+$('bTest').onclick=teste;
+$('bMon').onclick=monitorar;
+$('bStop').onclick=()=>{if(mon)mon.stop=true};
+$('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(ultimo);$('bCopy').textContent='Copiado!'}catch(e){prompt('Copie:',ultimo)}setTimeout(()=>$('bCopy').textContent='Copiar resultado (para mandar à operadora)',2000)};
+</script>
+</body>
+</html>
