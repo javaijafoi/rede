@@ -65,6 +65,17 @@ details b{color:var(--tx)}
 .panel p{font-size:20px;color:var(--mut);margin:8px 0}
 .panel b{color:var(--tx)}
 b.t{font:10px/1.6 'Press Start 2P',monospace;color:var(--warn)}
+#vazio{display:none}
+@media (min-width:1000px){
+body{max-width:1180px;display:grid;grid-template-columns:minmax(440px,520px) 1fr;column-gap:40px;grid-auto-rows:min-content;align-content:start;padding-top:32px}
+body>*{grid-column:1}
+#res,#vazio{grid-column:2;grid-row:1/span 8}
+#vazio{display:block;border-style:dashed;text-align:center;padding:48px 24px;color:var(--mut);box-shadow:none;align-self:start}
+#vazio b{display:block;font:14px/1.6 'Press Start 2P',monospace;color:var(--warn);margin-bottom:12px}
+#res:not([hidden])+#vazio{display:none}
+#mon canvas{height:160px}
+#metrics{grid-template-columns:repeat(3,1fr)}
+}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -126,6 +137,8 @@ b.t{font:10px/1.6 'Press Start 2P',monospace;color:var(--warn)}
   <div class="card" id="histCard" hidden></div>
   <button class="sec" id="bCopy" style="width:100%">Copiar resultado (para mandar à operadora)</button>
 </div>
+
+<div id="vazio" class="card"><b>RESULTADO</b>Toque em “Testar agora” e o veredito, as métricas e o que fazer aparecem aqui.</div>
 
 <section class="small" style="margin-top:8px"><h2 style="font:10px/1.6 'Press Start 2P',monospace;color:var(--warn)">SOBRE</h2><p>Rede é um teste gratuito de internet móvel que roda no navegador. Mede latência, jitter, perda de pacotes, download, upload, DNS e operadora, e explica em português se o problema é sinal fraco, rede congestionada ou limite do plano. O monitor de 2, 5 ou 10 minutos pega engasgos intermitentes. Feito por <a href="https://javaijafoi.dev" style="color:var(--acc)">Peter</a> · <a href="https://github.com/javaijafoi/rede" style="color:var(--acc)">código</a>.</p></section>
 <p class="small">Tudo roda no seu navegador. Os testes falam com servidores da Cloudflare e do Google; nada é gravado.</p>
