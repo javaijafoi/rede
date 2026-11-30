@@ -1,0 +1,15 @@
+{
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "rede-git.vercel.app"
+        }
+      ],
+      "destination": "https://rede.javaijafoi.dev/$1",
+      "statusCode": 301
+    }
+  ]
+}
