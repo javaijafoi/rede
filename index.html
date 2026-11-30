@@ -434,5 +434,6 @@ $('bMon').onclick=monitorar;
 $('bStop').onclick=()=>{if(mon)mon.stop=true};
 $('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(ultimo);$('bCopy').textContent='Copiado!'}catch(e){prompt('Copie:',ultimo)}setTimeout(()=>$('bCopy').textContent='Copiar resultado (para mandar à operadora)',2000)};
 </script>
+<script src="/feedback.js" data-app="rede" defer></script>
 </body>
 </html>
