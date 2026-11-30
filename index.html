@@ -73,6 +73,12 @@ body>*{grid-column:1}
 #vazio{display:block;border-style:dashed;text-align:center;padding:48px 24px;color:var(--mut);box-shadow:none;align-self:start}
 #vazio b{display:block;font:14px/1.6 'Press Start 2P',monospace;color:var(--warn);margin-bottom:12px}
 #res:not([hidden])+#vazio{display:none}
+#res:not([hidden]){display:grid;grid-template-columns:1fr 1fr;column-gap:16px;align-content:start}
+#res>*{grid-column:1/-1}
+#res>#actCard,#res>#tipsCard{grid-column:auto}
+#res>#actCard{grid-column:1}#res>#tipsCard{grid-column:2}
+body{grid-template-columns:minmax(380px,440px) 1fr}
+body>h1,body>.sub,#mon,body>.card:first-of-type{position:static}
 #mon canvas{height:160px}
 #metrics{grid-template-columns:repeat(3,1fr)}
 }
